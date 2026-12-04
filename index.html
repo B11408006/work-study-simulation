@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NTUST Cafeteria Pedestrian Flow Simulation | Work Study</title>
+  <link rel="stylesheet" href="css/style.css">
+  
+  <!-- Local Chart.js v4.4.1 for Step 6 Work Study Analytics -->
+  <script src="js/chart.min.js"></script>
+  
+  <!-- Import Map for Three.js ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Top Academic Navigation Bar (Row 1) -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="ntust-logo-badge">NTUST 臺科大</div>
+      <div class="header-titles">
+        <h1 id="ui-title">NTUST Student Cafeteria No. 1 — Pedestrian Flow Simulation</h1>
+      </div>
+    </div>
+
+    <!-- Unified Dropdown Menu (Center) -->
+    <div class="header-center-nav">
+      <select id="main-nav-dropdown" class="main-nav-dropdown" title="切換功能頁面 / Switch Page View">
+        <option value="simulation" id="nav-opt-sim" selected>🎮 3D 人流模擬 (Simulation)</option>
+        <option value="overview" id="nav-opt-overview">📖 專題研究概述 (Overview)</option>
+        <option value="layout" id="nav-opt-layout">📐 場景幾何編輯器 (Layout Editor)</option>
+        <option value="workstudy" id="nav-opt-workstudy">📋 工作研究量測 (Work Study)</option>
+        <option value="analytics" id="nav-opt-analytics">📊 數據分析儀表板 (Analytics)</option>
+        <option value="beforeAfter" id="nav-opt-before-after">📈 改善前後數據比較 (Before & After Comparison)</option>
+        <option value="comparison" id="nav-opt-comparison">⚖️ 方案效益比較 (Comparison)</option>
+        <option value="settings" id="nav-opt-settings">⚙️ 參數設定與實測 (Settings)</option>
+        <option value="presentation" id="nav-opt-pres">📽️ 課堂簡報投影模式 (Presentation)</option>
+      </select>
+    </div>
+
+    <div class="header-right">
+      <!-- 1-Click Bilingual Language Switcher -->
+      <button id="btn-toggle-lang" class="lang-switcher-btn" title="切換語言 / Switch Language">
+        <span class="lang-icon">🌐</span>
+        <span id="lang-btn-text">繁體中文</span>
+      </button>
+      <!-- Step 9.3: Global Settings & Label Settings Gear Button -->
+      <button id="btn-global-settings" class="header-fs-btn header-settings-btn" title="全域設定與設施標籤設定 / Global Settings & Label Settings">
+        <span>⚙️</span>
+      </button>
+      <!-- Header Fullscreen Button -->
+      <button id="btn-header-fullscreen" class="header-fs-btn" title="切換全螢幕 / Toggle Fullscreen">
+        <span>⛶</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sub-header Control Bar (Row 2): Layout, Scenario & Essential Horizontal KPIs -->
+  <div class="sub-header-bar" id="sub-header-bar">
+    <!-- Left: Layout Selector ONLY (Step 9.5: Duplicate top scenario dropdown removed) -->
+    <div class="sub-header-left">
+      <div class="sub-select-wrapper">
+        <span class="sub-select-icon">🏢</span>
+        <label for="select-active-layout" id="ui-lbl-layout-select">佈局方案:</label>
+        <select id="select-active-layout" class="sub-header-select" title="選擇佈局方案">
+          <option value="before" id="opt-layout-before" selected>Before — 現況配置 (Current Layout)</option>
+          <option value="afterB" id="opt-layout-afterB">After B — 回收動線重組 (Reorganized Return Flow)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Center & Right: Horizontal Essential Real-time KPIs -->
+    <div class="sub-header-kpis">
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-sim-time-lbl">⏱️ 時間:</span>
+        <strong id="stat-sub-sim-time" class="timer-digits">00:00</strong>
+      </div>
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-active-lbl">🚶 在場:</span>
+        <strong id="stat-sub-active" class="text-primary font-bold">0</strong>
+      </div>
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-inout-lbl">📥 進/出:</span>
+        <strong><span id="stat-sub-in">0</span> / <span id="stat-sub-out" class="text-success font-bold">0</span></strong>
+      </div>
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-through-lbl">⚡ 輸送量:</span>
+        <strong id="stat-sub-throughput">0.0</strong><small>/分</small>
+      </div>
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-queue-lbl">🧍 最高排隊:</span>
+        <strong id="stat-sub-max-queue" class="text-danger font-bold">0</strong>
+      </div>
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-return-conflicts-lbl">💥 回收區衝突:</span>
+        <strong id="stat-sub-return-conflicts" class="text-danger font-bold">0</strong>
+      </div>
+      <div class="sub-kpi-pill">
+        <span id="ui-sub-sink-conflicts-lbl">🚰 洗手台衝突:</span>
+        <strong id="stat-sub-sink-conflicts" class="text-danger font-bold">0</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Body -->
+  <main class="app-body">
+
+    <!-- Left Sidebar: Collapsible Control Panel -->
+    <aside id="sidebar-left" class="sidebar-left">
+      <!-- Collapse / Expand Toggle Tab -->
+      <button id="btn-toggle-left-panel" class="panel-collapse-tab" title="Collapse/Expand Panel">
+        <span id="left-collapse-arrow">◀</span>
+      </button>
+
+      <div class="sidebar-scrollable">
+
+        <!-- SECTION 1: Simulation Scenarios (Section 2) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-scenarios">1. Simulation Scenarios</span>
+            <span class="step-tag" id="ui-tag-presets">Presets</span>
+          </div>
+          <div class="scenario-btn-group">
+            <button id="btn-scenario-offpeak" class="scenario-btn" data-scenario="offPeak">
+              <div class="scen-title" id="ui-scen-a-title">Scenario A — Off-Peak</div>
+              <div class="scen-desc" id="ui-scen-a-desc">Low volume (30% observed occupancy, 5-day Group 6 study), smooth circulation.</div>
+            </button>
+            <button id="btn-scenario-peak" class="scenario-btn active" data-scenario="peak1210">
+              <div class="scen-title" id="ui-scen-c-title">Scenario C — 12:10 Peak</div>
+              <div class="scen-desc" id="ui-scen-c-desc">High volume surge (85% observed occupancy, 5-day Group 6 study), peak queues.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Pedestrian Flow Rates & Parameters (Section 3) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-flow">2. Pedestrian Flow Settings</span>
+            <span class="step-tag">Arrivals</span>
+          </div>
+          <div class="param-grid">
+            <!-- Initial Seat Occupancy (Step 9.9: Observed via Group 6 5-day field observations, editable) -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-occupancy">Initial Seat Occupancy <small style="color:#15803d;">(Observed)</small>:</span>
+                <span class="param-val-badge"><span id="val-initial-occupancy">85</span>% (<span id="val-initial-diners">48</span>/56)</span>
+              </div>
+              <input type="range" id="slider-initial-occupancy" min="0" max="100" value="85" step="5" class="app-slider">
+            </div>
+            <!-- Left Stair Inflow -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-inflow-left">Left Stair Inflow:</span>
+                <span class="param-val-badge"><span id="val-inflow-left">14</span> <small id="ui-unit-ppm-1">persons/min</small></span>
+              </div>
+              <input type="range" id="slider-inflow-left" min="0" max="60" value="14" step="1" class="app-slider">
+            </div>
+
+            <!-- Right Stair Inflow -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-inflow-right">Right Stair Inflow:</span>
+                <span class="param-val-badge"><span id="val-inflow-right">14</span> <small id="ui-unit-ppm-2">persons/min</small></span>
+              </div>
+              <input type="range" id="slider-inflow-right" min="0" max="60" value="14" step="1" class="app-slider">
+            </div>
+
+            <!-- Dining Outflow -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-outflow-dining">Dining Area Outflow:</span>
+                <span class="param-val-badge"><span id="val-outflow-dining">20</span> <small id="ui-unit-ppm-3">persons/min</small></span>
+              </div>
+              <input type="range" id="slider-outflow-dining" min="0" max="80" value="20" step="1" class="app-slider">
+            </div>
+
+            <!-- Exit Stair Ratio -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-exit-ratio">Exit Stair Ratio:</span>
+                <span class="param-val-badge">L: <span id="val-exit-left">50</span>% / R: <span id="val-exit-right">50</span>%</span>
+              </div>
+              <input type="range" id="slider-exit-left" min="0" max="100" value="50" step="5" class="app-slider">
+            </div>
+
+            <!-- Stair Selection Mode -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-stair-mode">Stair Selection Mode:</span>
+              </div>
+              <select id="select-stair-mode" class="app-select" style="width: 100%; margin-top: 6px; padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 0.82rem;">
+                <option value="fixed" selected id="ui-opt-stair-fixed">Fixed Ratio (固定比例 50/50)</option>
+                <option value="dynamic" id="ui-opt-stair-dynamic">Dynamic Routing (動態路徑與壅塞避讓)</option>
+              </select>
+            </div>
+
+            <!-- Walking Speed -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-walk-speed">Walking Speed:</span>
+                <span class="param-val-badge"><span id="val-walk-speed">1.15</span> <small>m/s</small></span>
+              </div>
+              <input type="range" id="slider-walk-speed" min="0.6" max="2.0" value="1.15" step="0.05" class="app-slider">
+            </div>
+
+            <!-- Speed Variance -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-speed-var">Speed Variance:</span>
+                <span class="param-val-badge">±<span id="val-speed-var">18</span>%</span>
+              </div>
+              <input type="range" id="slider-speed-var" min="0" max="40" value="18" step="1" class="app-slider">
+            </div>
+
+            <!-- Sim Duration -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-duration">Simulation Duration:</span>
+                <span class="param-val-badge"><span id="val-sim-duration">1</span> <small id="ui-unit-mins">mins</small></span>
+              </div>
+              <input type="range" id="slider-sim-duration" min="1" max="30" value="1" step="1" class="app-slider">
+            </div>
+
+            <!-- Simulation Termination Mode -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-end-mode">Termination Mode:</span>
+              </div>
+              <select id="select-sim-end-mode" class="app-select" style="width: 100%; margin-top: 6px; padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 0.82rem;">
+                <option value="fixed" selected id="ui-opt-end-fixed">Fixed Period (固定觀察時間)</option>
+                <option value="drain" id="ui-opt-end-drain">Drain All Students (清空場內學生)</option>
+              </select>
+            </div>
+
+            <!-- Random Seed -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-seed">Random Seed:</span>
+                <div class="seed-input-wrapper">
+                  <input type="number" id="num-random-seed" value="101" class="seed-input">
+                  <button id="btn-randomize-seed" class="seed-btn" title="Generate New Seed">🎲</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: Route Behavior Settings (Section 4) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-routes">3. Route Behaviors (Outflow)</span>
+            <span class="step-tag" id="ui-tag-total-routes">Total: 100%</span>
+          </div>
+          <div class="route-list">
+            <div class="route-card">
+              <div class="route-header">
+                <span class="route-badge badge-ra">Route A</span>
+                <span class="route-name" id="ui-route-a-desc">Direct Stair Exit</span>
+                <span class="route-weight"><span id="val-weight-a">15</span>%</span>
+              </div>
+              <input type="range" id="slider-weight-a" min="0" max="100" value="15" step="1" class="app-slider">
+            </div>
+
+            <div class="route-card">
+              <div class="route-header">
+                <span class="route-badge badge-rb">Route B</span>
+                <span class="route-name" id="ui-route-b-desc">Trash (#4) ➔ Tray Return (#3)</span>
+                <span class="route-weight"><span id="val-weight-b">20</span>%</span>
+              </div>
+              <input type="range" id="slider-weight-b" min="0" max="100" value="20" step="1" class="app-slider">
+            </div>
+
+            <div class="route-card">
+              <div class="route-header">
+                <span class="route-badge badge-rc">Route C</span>
+                <span class="route-name" id="ui-route-c-desc">Food Waste (#7) ➔ Bowls ➔ Utensils</span>
+                <span class="route-weight"><span id="val-weight-c">30</span>%</span>
+              </div>
+              <input type="range" id="slider-weight-c" min="0" max="100" value="30" step="1" class="app-slider">
+            </div>
+
+            <div class="route-card">
+              <div class="route-header">
+                <span class="route-badge badge-rd">Route D</span>
+                <span class="route-name" id="ui-route-d-desc">Trash ➔ Tableware ➔ Handwashing</span>
+                <span class="route-weight"><span id="val-weight-d">20</span>%</span>
+              </div>
+              <input type="range" id="slider-weight-d" min="0" max="100" value="20" step="1" class="app-slider">
+            </div>
+
+            <div class="route-card">
+              <div class="route-header">
+                <span class="route-badge badge-re">Route E</span>
+                <span class="route-name" id="ui-route-e-desc">Cross-Station Recycling ➔ Sink</span>
+                <span class="route-weight"><span id="val-weight-e">15</span>%</span>
+              </div>
+              <input type="range" id="slider-weight-e" min="0" max="100" value="15" step="1" class="app-slider">
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: Facility Service Times & Service Capacity (Section 5) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-services">4. Service Times & Capacity</span>
+            <span class="step-tag" style="background:#fffbeb; color:#b45309; border-color:#fde68a;" title="未實測之服務時間為暫定值，可直接修改數值進行敏感度分析">暫定值 / Provisional</span>
+          </div>
+          <div class="service-table-wrapper">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th id="ui-th-facility">Facility</th>
+                  <th id="ui-th-mean">Mean</th>
+                  <th id="ui-th-var">± Var</th>
+                  <th id="ui-th-cap">Cap</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td id="ui-st-trash">Trash (#4)</td>
+                  <td><input type="number" id="srv-mean-trash" value="2.5" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-trash" value="0.5" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-paper">Paper (#5)</td>
+                  <td><input type="number" id="srv-mean-paper" value="2.5" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-paper" value="0.5" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-plastic">Plastic (#6)</td>
+                  <td><input type="number" id="srv-mean-plastic" value="2.5" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-plastic" value="0.5" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td id="ui-st-foodwaste">Food Waste (#7)</td>
+                  <td><input type="number" id="srv-mean-foodWaste" value="4.5" step="0.1" min="0.5" class="table-num text-danger">s</td>
+                  <td><input type="number" id="srv-var-foodWaste" value="1.0" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-tray">Trays (#3)</td>
+                  <td><input type="number" id="srv-mean-tray" value="3.0" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-tray" value="0.6" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-smallbowl">Small Bowls (#8)</td>
+                  <td><input type="number" id="srv-mean-smallBowl" value="2.5" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-smallBowl" value="0.5" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-largebowl">Large Bowls (#9)</td>
+                  <td><input type="number" id="srv-mean-largeBowl" value="2.8" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-largeBowl" value="0.5" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-chopsticks">Chopsticks (#2, #10)</td>
+                  <td><input type="number" id="srv-mean-chopsticks" value="2.0" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-chopsticks" value="0.4" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td id="ui-st-spoons">Spoons (#1, #11)</td>
+                  <td><input type="number" id="srv-mean-spoons" value="2.0" step="0.1" min="0.5" class="table-num">s</td>
+                  <td><input type="number" id="srv-var-spoons" value="0.4" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+                <tr class="row-highlight-blue">
+                  <td id="ui-st-sink">Sink (Handwashing)</td>
+                  <td><input type="number" id="srv-mean-sink" value="5.5" step="0.1" min="0.5" class="table-num text-primary">s</td>
+                  <td><input type="number" id="srv-var-sink" value="1.2" step="0.1" min="0" class="table-num">s</td>
+                  <td>1</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SECTION 5: Spatial Layout Parameters (Section 8) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-layout">5. Spatial & Layout Settings</span>
+            <span class="step-tag">Geometry</span>
+          </div>
+          <div class="param-grid">
+            <!-- Left Stair Rotation -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-stair-l">Left Stair Rotation:</span>
+                <span class="param-val-badge"><span id="val-stair-left">270</span>°</span>
+              </div>
+              <input type="range" id="slider-stair-left" min="0" max="360" value="270" step="1" class="app-slider">
+            </div>
+
+            <!-- Right Stair Rotation -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-stair-r">Right Stair Rotation:</span>
+                <span class="param-val-badge"><span id="val-stair-right">90</span>°</span>
+              </div>
+              <input type="range" id="slider-stair-right" min="0" max="360" value="90" step="1" class="app-slider">
+            </div>
+
+            <!-- Reset Stair Rotations -->
+            <button id="btn-reset-stairs" class="btn-subtle" style="width: 100%; justify-content: center;">
+              <span id="ui-btn-reset-stairs">🔄 Reset Stair Rotations (270° / 90°)</span>
+            </button>
+
+            <!-- Sink X & Z Position -->
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-sink-x">Sink Position X:</span>
+                <span class="param-val-badge"><span id="val-sink-x">2.05</span> m</span>
+              </div>
+              <input type="range" id="slider-sink-x" min="1.6" max="2.6" value="2.05" step="0.05" class="app-slider">
+            </div>
+
+            <div class="param-card">
+              <div class="param-header">
+                <span class="param-label" id="ui-param-sink-z">Sink Position Z:</span>
+                <span class="param-val-badge"><span id="val-sink-z">1.15</span> m</span>
+              </div>
+              <input type="range" id="slider-sink-z" min="0.9" max="1.4" value="1.15" step="0.05" class="app-slider">
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 6: Save / Load / Export Settings (Section 10) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-storage">6. Settings Management</span>
+            <span class="step-tag">Storage</span>
+          </div>
+          <div class="storage-btn-grid">
+            <button id="btn-save-settings" class="btn-storage">
+              <span>💾</span> <span id="ui-btn-save">Save</span>
+            </button>
+            <button id="btn-load-settings" class="btn-storage">
+              <span>📂</span> <span id="ui-btn-load">Load</span>
+            </button>
+            <button id="btn-export-json" class="btn-storage">
+              <span>📤</span> <span id="ui-btn-export">Export JSON</span>
+            </button>
+            <button id="btn-trigger-import" class="btn-storage">
+              <span>📥</span> <span id="ui-btn-import">Import JSON</span>
+            </button>
+            <input type="file" id="file-import-json" accept=".json" style="display: none;">
+            <button id="btn-restore-defaults" class="btn-storage full-col text-warning">
+              <span>🔄</span> <span id="ui-btn-restore">Restore Defaults</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION 7: Heatmap & Flow Trajectory Visualizers (Step 6) -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-heatmap">7. Heatmap & Flow Visualizer</span>
+            <span class="step-tag text-primary">Step 6</span>
+          </div>
+
+          <!-- Heatmap Switch & Mode -->
+          <div class="visualizer-card">
+            <div class="visualizer-header">
+              <label class="toggle-switch-label">
+                <input type="checkbox" id="switch-heatmap" class="toggle-switch-input">
+                <span class="toggle-switch-slider"></span>
+                <span class="visualizer-title" id="ui-lbl-enable-heatmap">3D Pedestrian Heatmap</span>
+              </label>
+            </div>
+            
+            <div class="visualizer-body" id="heatmap-controls-body">
+              <div class="param-card">
+                <div class="param-header">
+                  <span class="param-label" id="ui-param-hm-mode">Heatmap Mode:</span>
+                </div>
+                <select id="select-heatmap-mode" class="app-select">
+                  <option value="density" id="ui-opt-hm-density">Pedestrian Density (人流密度)</option>
+                  <option value="waiting" id="ui-opt-hm-waiting">Waiting & Queue Delay (滯留時間)</option>
+                  <option value="traffic" id="ui-opt-hm-traffic">Traffic Frequency (通行頻率)</option>
+                  <option value="conflict" id="ui-opt-hm-conflict">Conflict Hotspots (衝突焦點)</option>
+                </select>
+              </div>
+
+              <div class="param-card">
+                <div class="param-header">
+                  <span class="param-label" id="ui-param-hm-opacity">Opacity:</span>
+                  <span class="param-val-badge"><span id="val-hm-opacity">65</span>%</span>
+                </div>
+                <input type="range" id="slider-heatmap-opacity" min="10" max="100" value="65" step="5" class="app-slider">
+              </div>
+            </div>
+          </div>
+
+          <!-- Flow Diagram / Trajectories -->
+          <div class="visualizer-card" style="margin-top: 10px;">
+            <div class="visualizer-header">
+              <label class="toggle-switch-label">
+                <input type="checkbox" id="switch-flow" class="toggle-switch-input">
+                <span class="toggle-switch-slider"></span>
+                <span class="visualizer-title" id="ui-lbl-enable-flow">3D Walking Trajectories</span>
+              </label>
+            </div>
+
+            <div class="visualizer-body" id="flow-controls-body">
+              <div class="param-card">
+                <div class="param-header">
+                  <span class="param-label" id="ui-param-flow-filter">Filter Route Type:</span>
+                </div>
+                <select id="select-flow-filter" class="app-select">
+                  <option value="all" id="ui-opt-flow-all">All Student Paths (所有軌跡)</option>
+                  <option value="entering" id="ui-opt-flow-entering">Entering Inflow (進入動線)</option>
+                  <option value="routeA" id="ui-opt-flow-ra">Route A: Direct Exit (直接離場)</option>
+                  <option value="routeB" id="ui-opt-flow-rb">Route B: Trash ➔ Trays (垃圾餐盤)</option>
+                  <option value="routeC" id="ui-opt-flow-rc">Route C: Food Waste (廚餘碗筷)</option>
+                  <option value="handwashing" id="ui-opt-flow-sink">Routes D/E: Handwashing (洗手動線)</option>
+                </select>
+              </div>
+
+              <div class="param-card">
+                <div class="param-header">
+                  <span class="param-label" id="ui-param-flow-student">Select Single Student:</span>
+                </div>
+                <select id="select-flow-student" class="app-select">
+                  <option value="" id="ui-opt-flow-all-students">-- View All Filtered Students --</option>
+                </select>
+              </div>
+
+              <button id="btn-clear-paths" class="btn-subtle" style="width: 100%; justify-content: center; margin-top: 6px;">
+                <span id="ui-btn-clear-paths">🧹 Clear Recorded Paths</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Center: 3D Viewport -->
+    <section class="viewport-container">
+
+      <!-- Floating Simulation Controls Toolbar (Bottom-Left) -->
+      <div class="floating-toolbar" id="floating-toolbar">
+        <button id="btn-toggle-toolbar-collapse" class="btn-tool-collapse" title="折疊 / 展開工具列 (Collapse/Expand)">◀</button>
+        <div class="toolbar-content" id="main-toolbar-content">
+          <button id="btn-start-sim" class="btn-tool btn-tool-start sim-ctrl-btn active" title="Start Simulation">
+            <span>▶️</span> <span id="ui-btn-start">Start</span>
+          </button>
+        <button id="btn-pause-sim" class="btn-tool btn-tool-pause sim-ctrl-btn" title="Pause Simulation">
+          <span>⏸️</span> <span id="ui-btn-pause">Pause</span>
+        </button>
+        <button id="btn-resume-sim" class="btn-tool btn-tool-resume sim-ctrl-btn" title="Resume Simulation">
+          <span>⏯️</span> <span id="ui-btn-resume">Resume</span>
+        </button>
+        <button id="btn-reset-sim" class="btn-tool btn-tool-reset sim-ctrl-btn" title="Reset Simulation">
+          <span>🔄</span> <span id="ui-btn-reset">Reset</span>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button id="btn-stop-spawning" class="btn-tool btn-tool-spawning" title="Stop Spawning New Pedestrians">
+          <span>🛑</span> <span id="ui-btn-stop-spawn">Stop Spawning</span>
+        </button>
+        <div class="toolbar-divider"></div>
+
+        <!-- Simulation Speed Multipliers (Section 6) -->
+        <div class="speed-btn-group" title="Playback Speed Multiplier">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1.0">1x</button>
+          <button class="speed-btn" data-speed="2.0">2x</button>
+          <button class="speed-btn" data-speed="5.0">5x</button>
+          <button class="speed-btn" data-speed="10.0">10x</button>
+        </div>
+        <div class="toolbar-divider"></div>
+
+        <!-- 6 Camera Views (Section 9) -->
+        <button id="btn-view-overview" class="btn-tool view-btn active" title="3D Overview">
+          <span>📐</span> <span id="ui-cam-overview">Overview</span>
+        </button>
+        <button id="btn-view-top" class="btn-tool view-btn" title="Top-Down View">
+          <span>⬇️</span> <span id="ui-cam-top">Top</span>
+        </button>
+        <button id="btn-view-left-stair" class="btn-tool view-btn" title="Left Stair View">
+          <span>🪜</span> <span id="ui-cam-left">L-Stair</span>
+        </button>
+        <button id="btn-view-right-stair" class="btn-tool view-btn" title="Right Stair View">
+          <span>🪜</span> <span id="ui-cam-right">R-Stair</span>
+        </button>
+        <button id="btn-view-recycling" class="btn-tool view-btn" title="Recycling Area View">
+          <span>♻️</span> <span id="ui-cam-recycling">Recycle</span>
+        </button>
+        <button id="btn-view-sink" class="btn-tool view-btn" title="Handwashing Sink View">
+          <span>🚰</span> <span id="ui-cam-sink">Sink</span>
+        </button>
+        <button id="btn-view-dining" class="btn-tool view-btn" title="Interior Dining Hall View">
+          <span>🍽️</span> <span id="ui-cam-dining">Dining</span>
+        </button>
+
+        <div class="toolbar-divider"></div>
+        <!-- Step 6 Heatmap, Paths & Analytics Buttons -->
+        <button id="btn-toggle-heatmap" class="btn-tool" title="Toggle 3D Pedestrian Heatmap">
+          <span>🔥</span> <span id="ui-btn-heatmap">Heatmap</span>
+        </button>
+        <button id="btn-toggle-flow" class="btn-tool" title="Toggle Walking Path Trajectories">
+          <span>〰️</span> <span id="ui-btn-flow">Paths</span>
+        </button>
+        <button id="btn-toolbar-analytics" class="btn-tool text-primary font-bold" title="Open Analytics Dashboard">
+          <span>📊</span> <span id="ui-btn-toolbar-dashboard">Analytics</span>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button id="btn-reset-cam" class="btn-tool" title="Reset Camera View to Origin">
+          <span>🎯</span> <span id="ui-btn-reset-cam">Reset View</span>
+        </button>
+        <button id="btn-toggle-labels" class="btn-tool active" title="Toggle Facility Labels">
+          <span>🏷️</span> <span id="ui-btn-toggle-labels">Labels</span>
+        </button>
+        <button id="btn-toggle-transparent-walls" class="btn-tool" title="切換透明牆面模式 / Toggle Transparent Walls">
+          <span>🪟</span> <span id="ui-btn-transparent-walls">Transparent Walls</span>
+        </button>
+        <button id="btn-toggle-3d-editor" class="btn-tool" title="切換 3D 自由場景編輯器 (Free 3D Editor)">
+          <span>🎨</span> <span id="ui-btn-3d-editor">3D Editor</span>
+        </button>
+        <button id="btn-toggle-debug" class="btn-tool" title="Toggle Collision Debug Wireframes">
+          <span>🔍</span> <span id="ui-btn-debug">Debug</span>
+        </button>
+        <button id="btn-fullscreen" class="btn-tool" title="Toggle Fullscreen">
+          <span>⛶</span>
+        </button>
+        </div>
+      </div>
+
+      <!-- Floating Heatmap Legend Overlay (Step 6) -->
+      <div id="heatmap-legend-container" class="heatmap-legend-overlay" style="display: none;">
+        <div class="heatmap-legend-header">
+          <span id="hm-legend-title">Pedestrian Density</span>
+          <span id="hm-legend-unit" class="hm-unit">ped / m²</span>
+        </div>
+        <div class="heatmap-legend-bar"></div>
+        <div class="heatmap-legend-labels">
+          <span id="hm-legend-min">0</span>
+          <span id="hm-legend-mid">Mid</span>
+          <span id="hm-legend-max">Max</span>
+        </div>
+      </div>
+
+      <!-- 3D Canvas Mount Point -->
+      <div id="canvas-container"></div>
+
+      <!-- Orientation & Navigation Hint -->
+      <div class="floating-info">
+        <div id="ui-hint-controls"><strong>Controls:</strong> Left click to rotate | Right click to pan | Scroll to zoom</div>
+        <div id="ui-hint-step"><strong>Step 6:</strong> Quantitative Work Study KPI Analytics, Real-time Charts, 3D Heatmaps & CSV Data Export</div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Collapsible Live Research Telemetry Dashboard (Step 9.3) -->
+    <aside id="sidebar-right" class="sidebar-right">
+      <!-- Collapse / Expand Toggle Tab (Right Side) -->
+      <button id="btn-toggle-right-panel" class="panel-collapse-tab panel-collapse-tab-right" title="收合 / 展開右側面板 (Collapse/Expand Right Panel)">
+        <span id="right-collapse-arrow">▶</span>
+      </button>
+      <div class="sidebar-scrollable">
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-telemetry">Live Research Metrics</span>
+            <span id="sim-status-badge" class="status-pill status-running">
+              <span class="status-dot pulse"></span> <span id="ui-status-text">Running</span>
+            </span>
+          </div>
+
+          <!-- 9 Key Academic Live Metrics -->
+          <div class="metric-big-card">
+            <div class="metric-big-label" id="ui-metric-active">Active Pedestrians in Study Area</div>
+            <div class="metric-big-value" id="stat-active-students">0</div>
+            <div class="metric-big-sub">
+              <span id="ui-metric-entered-lbl">Arrivals:</span> <strong id="stat-total-arrivals">0</strong> | 
+              <span id="ui-metric-exited-lbl">Departures:</span> <strong id="stat-total-departures">0</strong>
+            </div>
+          </div>
+
+          <div class="metric-grid-2x">
+            <div class="metric-tile">
+              <div class="metric-tile-lbl" id="ui-m-moving">🚶 Moving</div>
+              <div class="metric-tile-val text-primary" id="stat-moving-students">0</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-tile-lbl" id="ui-m-queueing">🧍 Queueing</div>
+              <div class="metric-tile-val text-warning" id="stat-queueing-students">0</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-tile-lbl" id="ui-m-blocked">🛑 Blocked</div>
+              <div class="metric-tile-val text-danger" id="stat-blocked-students">0</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-tile-lbl" id="ui-m-maxq">📊 Max Queue</div>
+              <div class="metric-tile-val" id="stat-max-queue-len">0</div>
+            </div>
+          </div>
+
+          <div class="metric-wide-card">
+            <div class="metric-wide-lbl" id="ui-m-avgwait">Average Waiting Time (Total System)</div>
+            <div class="metric-wide-val text-danger" id="stat-avg-wait-time">0.0s</div>
+          </div>
+        </div>
+
+        <!-- Key Facility Queue Spillback Monitor -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-spillback">Queue Spillback Monitor</span>
+            <span class="step-tag text-danger">Bottlenecks</span>
+          </div>
+          <div class="telemetry-box">
+            <div class="telemetry-row">
+              <span id="ui-q-foodwaste">Station 7 (Food Waste) Queue:</span>
+              <span id="stat-fw-queue-len" class="font-bold text-danger">0</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-q-sink">Handwashing Sink Queue:</span>
+              <span id="stat-sink-queue-len" class="font-bold text-primary">0</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-q-rec-total">Total Recycling Queue (#1–#11):</span>
+              <span id="stat-recycling-total-q" class="font-bold text-warning">0</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-q-demand">Flow Demand (In / Out):</span>
+              <span id="stat-demand-rates" class="font-bold">28 / 20 p/m</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-q-seats">Occupied Dining Seats:</span>
+              <span id="stat-seated-diners" class="font-bold text-primary">0 / 56</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-q-return-conflicts">Return Area Conflicts:</span>
+              <span id="stat-return-conflicts" class="font-bold text-danger">0</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-q-sink-conflicts">Handwashing Area Conflicts:</span>
+              <span id="stat-sink-conflicts" class="font-bold text-danger">0</span>
+            </div>
+            <div class="telemetry-row">
+              <span id="ui-stair-usage-lbl">Stair Flow (L / R):</span>
+              <span class="font-bold"><span id="stat-stair-left-use">0</span> (<span id="stat-stair-left-pct">50</span>%) / <span id="stat-stair-right-use">0</span> (<span id="stat-stair-right-pct">50</span>%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- State Breakdown Distribution -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-states">Student State Breakdown (7 States)</span>
+          </div>
+          <div class="state-breakdown-list">
+            <div class="state-row">
+              <span class="state-dot dot-walking"></span>
+              <span id="ui-st-norm-walking">Normal Walking</span>
+              <span id="stat-state-walking" class="state-count">0</span>
+            </div>
+            <div class="state-row">
+              <span class="state-dot dot-serving"></span>
+              <span id="ui-st-serving">Serving</span>
+              <span id="stat-state-serving" class="state-count">0</span>
+            </div>
+            <div class="state-row">
+              <span class="state-dot dot-queueing"></span>
+              <span id="ui-st-queueing">Queueing</span>
+              <span id="stat-state-queueing" class="state-count">0</span>
+            </div>
+            <div class="state-row">
+              <span class="state-dot dot-avoiding"></span>
+              <span id="ui-st-yielding">Yielding</span>
+              <span id="stat-state-yielding" class="state-count">0</span>
+            </div>
+            <div class="state-row">
+              <span class="state-dot dot-blocked"></span>
+              <span id="ui-st-congestion">Congestion Delay</span>
+              <span id="stat-state-congestion" class="state-count">0</span>
+            </div>
+            <div class="state-row">
+              <span class="state-dot dot-error" style="background:#e11d48;"></span>
+              <span id="ui-st-nav-error">Navigation Error</span>
+              <span id="stat-state-nav-error" class="state-count text-danger">0</span>
+            </div>
+            <div class="state-row">
+              <span class="state-dot dot-completed" style="background:#10b981;"></span>
+              <span id="ui-st-completed">Completed</span>
+              <span id="stat-state-completed" class="state-count text-success">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 9.1 11-Zone Bottleneck Rankings Live Widget -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span id="ui-sec-11zone-title">11-Zone Bottleneck Ranking</span>
+            <span class="step-tag text-danger">Live</span>
+          </div>
+          <div id="sidebar-11zone-ranking" class="zone-ranking-mini-list" style="font-size:0.8rem; display:flex; flex-direction:column; gap:4px;">
+            <!-- Live dynamic list populated by Controls.js -->
+          </div>
+        </div>
+
+        <!-- Course Milestone Progress -->
+        <div class="sidebar-section" style="flex: 1;">
+          <div class="sidebar-title">
+            <span id="ui-sec-progress">Project Milestones</span>
+          </div>
+          <div class="milestone-list">
+            <div class="milestone-item done">
+              <span class="milestone-check">✓</span>
+              <span>Step 1: 3D Layout & Recycling Crates</span>
+            </div>
+            <div class="milestone-item done">
+              <span class="milestone-check">✓</span>
+              <span>Step 2: Semi-realistic Human Characters</span>
+            </div>
+            <div class="milestone-item done">
+              <span class="milestone-check">✓</span>
+              <span>Step 3: 5 Micro-Pedestrian Walking Routes</span>
+            </div>
+            <div class="milestone-item done">
+              <span class="milestone-check">✓</span>
+              <span>Step 4: Non-penetration & Spillback</span>
+            </div>
+            <div class="milestone-item done">
+              <span class="milestone-check">✓</span>
+              <span>Step 5: Control Panel & Scenarios</span>
+            </div>
+            <div class="milestone-item done" style="color: #2563eb; font-weight: 700;">
+              <span class="milestone-check">🔄</span>
+              <span>Step 6: Data Analysis, Heatmaps & CSV Export</span>
+            </div>
+            <div class="milestone-item pending">
+              <span class="milestone-check">○</span>
+              <span>Step 7: Presentation Mode & Packaging</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Application Main Script -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
