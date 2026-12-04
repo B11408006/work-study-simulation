@@ -360,32 +360,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Right Sidebar - Collapsible Research Telemetry (Step 9.3) */
-.sidebar-right {
-  width: 320px;
-  min-width: 320px;
-  background-color: var(--bg-card);
-  border-left: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  transition: margin-right 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 10;
-}
-
-.sidebar-right.collapsed {
-  margin-right: -320px;
-}
-
-.panel-collapse-tab-right {
-  right: auto;
-  left: -24px;
-  border: 1px solid var(--border-color);
-  border-right: none;
-  border-radius: 6px 0 0 6px;
-  box-shadow: -2px 1px 4px rgba(0, 0, 0, 0.05);
-}
-
 .sidebar-section {
   padding: 12px 14px;
   border-bottom: 1px solid var(--border-color);
@@ -679,6 +653,7 @@ body {
 /* ================= 3D Viewport ================= */
 .viewport-container {
   flex: 1;
+  min-width: 0;
   position: relative;
   background-color: var(--bg-main);
   overflow: hidden;
@@ -2207,7 +2182,6 @@ body.presentation-mode-active .app-header,
 body.presentation-mode-active .sub-header-bar,
 body.presentation-mode-active .disclaimer-banner,
 body.presentation-mode-active .sidebar-left,
-body.presentation-mode-active .sidebar-right,
 body.presentation-mode-active .floating-toolbar,
 body.presentation-mode-active .floating-info {
   display: none !important;
